@@ -13,7 +13,9 @@ fi
 command -v brew >/dev/null 2>&1 || { echo "需要 Homebrew: https://brew.sh"; exit 1; }
 
 PYTHON_VER=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null || echo "0.0")
-if [ "$(echo "$PYTHON_VER < 3.12" | bc 2>/dev/null)" = "1" ]; then
+PYTHON_MAJOR=$(echo "$PYTHON_VER" | cut -d. -f1)
+PYTHON_MINOR=$(echo "$PYTHON_VER" | cut -d. -f2)
+if [ "$PYTHON_MAJOR" -lt 3 ] 2>/dev/null || { [ "$PYTHON_MAJOR" -eq 3 ] && [ "$PYTHON_MINOR" -lt 12 ]; } 2>/dev/null; then
     echo "Python $PYTHON_VER < 3.12, 安装 Python 3.13..."
     brew install python@3.13
 fi
@@ -21,6 +23,13 @@ fi
 command -v pipx >/dev/null 2>&1 || brew install pipx
 pipx ensurepath
 export PATH="$HOME/.local/bin:$PATH"
+
+# ---- 平台检测 ----
+case "$(uname -s)" in
+    Darwin) SED_INPLACE=("sed" "-i" "") ;;
+    Linux)  SED_INPLACE=("sed" "-i") ;;
+    *)      echo "不支持的系统"; exit 1 ;;
+esac
 
 echo "安装 deepseek2responses..."
 pipx install deepseek2responses 2>/dev/null || echo "  已安装"
@@ -33,7 +42,7 @@ if [ -d "$VENV_DIR" ]; then
     if [ -f "$MODELS_PY" ]; then
         find "$SITE_PKGS" -name "__pycache__" -exec rm -rf {} + 2>/dev/null
         find "$SITE_PKGS" -name "*.pyc" -delete 2>/dev/null
-        sed -i '' 's/"minimal", "low", "medium", "high"/"minimal", "low", "medium", "high", "xhigh", "max"/' "$MODELS_PY"
+        "${SED_INPLACE[@]}" 's/"minimal", "low", "medium", "high"/"minimal", "low", "medium", "high", "xhigh", "max"/' "$MODELS_PY"
         echo "已修补代理"
     fi
 fi
@@ -84,7 +93,7 @@ else
     echo "已备份 config.toml"
 
     for key in model_provider model model_reasoning_effort disable_response_storage; do
-        sed -i '' "/^${key}[[:space:]]*=/d" "$CONFIG" 2>/dev/null
+        "${SED_INPLACE[@]}" "/^${key}[[:space:]]*=/d" "$CONFIG" 2>/dev/null
     done
 
     cat >> "$CONFIG" << 'TOML'
@@ -106,13 +115,13 @@ requires_openai_auth = true
 request_max_retries = 1
 TOML
     else
-        sed -i '' '/^\[model_providers.custom\]/,/^\[/{
+        "${SED_INPLACE[@]}" '/^\[model_providers.custom\]/,/^\[/{
             s|^base_url = .*|base_url = "http://127.0.0.1:19199/v1"|
             s|^wire_api = .*|wire_api = "responses"|
             s|^requires_openai_auth = .*|requires_openai_auth = true|
         }' "$CONFIG"
         if ! grep -q 'request_max_retries' "$CONFIG"; then
-            sed -i '' '/^\[model_providers.custom\]/a\
+            "${SED_INPLACE[@]}" '/^\[model_providers.custom\]/a\
 request_max_retries = 1' "$CONFIG"
         fi
     fi
@@ -127,7 +136,7 @@ with open('$AUTH') as f:
 data['OPENAI_API_KEY'] = 'deepseek'
 with open('$AUTH', 'w') as f:
     json.dump(data, f, indent=2)
-" 2>/dev/null || sed -i '' 's/"OPENAI_API_KEY"[[:space:]]*:[[:space:]]*[^,}]*/"OPENAI_API_KEY": "deepseek"/' "$AUTH"
+" 2>/dev/null || "${SED_INPLACE[@]}" 's/"OPENAI_API_KEY"[[:space:]]*:[[:space:]]*[^,}]*/"OPENAI_API_KEY": "deepseek"/' "$AUTH"
     echo "已更新 auth.json"
 else
     printf '{"OPENAI_API_KEY": "deepseek"}\n' > "$AUTH"
