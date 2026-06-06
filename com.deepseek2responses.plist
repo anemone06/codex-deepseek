@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.deepseek2responses</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/REPLACE_USER/.local/bin/deepseek2responses</string>
+        <string>--no-auth</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>DEEPSEEK_API_KEY</key>
+        <string>REPLACE_WITH_YOUR_DEEPSEEK_API_KEY</string>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/REPLACE_USER/.codex/deepseek2responses.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/REPLACE_USER/.codex/deepseek2responses.log</string>
+</dict>
+</plist>
